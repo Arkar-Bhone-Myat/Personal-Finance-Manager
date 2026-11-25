@@ -8,6 +8,7 @@ from pathlib import Path
 import json
 from typing import Any
 
+DATA_DIR = Path("data")
 
 def load_json(filename: str, default: Any) -> Any:
     """Load JSON data from a file.
@@ -181,6 +182,7 @@ def get_budgets() -> dict[str, Any]:
         per-category limits under ``categories``.
     """
     return load_json("data/budgets.json", {}) 
+    return load_json("data/budgets.json", {}) 
 
 
 def save_budgets(budgets: dict[str, Any]) -> None:
@@ -190,6 +192,8 @@ def save_budgets(budgets: dict[str, Any]) -> None:
         budgets: Budget dictionary with ``initial_balance``, ``monthly_budget``,
             and ``categories`` mapping.
     """
+    save_json("data/budgets.json", budgets)
+    
     save_json("data/budgets.json", budgets)
     
 
@@ -215,3 +219,6 @@ def save_recurring_items(items: list[dict[str, Any]]) -> None:
         items: Full list of recurring item dictionaries to persist.
     """
     save_json("data/recurring.json", items)
+
+if __name__ == "__main__":
+    pass

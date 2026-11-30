@@ -10,6 +10,12 @@ from typing import Any
 
 DATA_DIR = Path("data")
 
+def ensure_data_dir(data_dir: str | Path = "data") -> Path:
+    """Ensure the data directory exists and return its Path."""
+    path = Path(data_dir)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
 def load_json(filename: str, default: Any) -> Any:
     """Load JSON data from a file.
 

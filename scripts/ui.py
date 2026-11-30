@@ -47,10 +47,16 @@ class Application(ctk.CTk):
         self.grid_columnconfigure(0, weight=0)
         self.grid_columnconfigure(1, weight=1)
 
+        storage.ensure_data_dir()
+
         self.load_transactions()
         self._build_sidebar()
         self._build_main_area()
-        self._select_nav("Overview")
+        if not (storage.DATA_DIR/"budgets.json").exists():
+            self._select_nav("initial_setup")
+        else:
+            Application.budgets = storage.get_budgets()
+            self._select_nav("Overview")
 
     def _build_sidebar(self):
         """Build Sidebar with brand, nav, and bottom profile/settings section."""
@@ -116,6 +122,8 @@ class Application(ctk.CTk):
 
     def _select_nav(self, active_name: str):
         """Highlight active sidebar button and change dashboard view."""
+        if active_name != "initial_setup" and not (storage.DATA_DIR / "budgets.json").exists():
+            return
         for name, btn in self.nav_buttons.items():
             if name == active_name:
                 btn.configure(
@@ -144,11 +152,16 @@ class Application(ctk.CTk):
             "transactions": Transactions,
             "budgets": Budgets,
             "edit_budgets": EditBudgets,
+            "initial_setup":InitialSetup
         }
 
     @classmethod
     def switch_view(cls, target_view: str):
         """Switch the main area to display the view with the given name and hide other views."""
+
+        if target_view != "initial_setup" and not (storage.DATA_DIR / "budgets.json").exists():
+            return
+       
         if target_view not in cls.views:
             return
         
@@ -278,6 +291,199 @@ class View(ctk.CTkFrame):
         ctk.CTkFrame(
             parent, height=1, fg_color=self.palette["BORDER_COLOR"]
         ).grid(row=idx * 2 + 1, column=0, sticky="ew", padx=6)
+
+class InitialSetup(View):
+    """ first-time budget setup view shown before budgets.json exists."""
+
+    def __init__(self, parent, palette=Application.PALETTE):
+        super().__init__(parent, fg_color="transparent")
+        self.palette = palette
+        self.category_entries: dict[str, ctk.CTkEntry] = {}
+
+        self.grid_rowconfigure(0, weight=1)
+        self.grid_columnconfigure(0, weight=1)
+
+        self._build_ui()
+
+    def _build_ui(self):
+        scroll = ctk.CTkScrollableFrame(self, fg_color="transparent", corner_radius=0)
+        scroll.grid(row=0, column=0, sticky="nsew", padx=28, pady=24)
+        scroll.grid_columnconfigure(0, weight=1)
+
+        # Centered container so it looks balanced on wide screens
+        wrapper = ctk.CTkFrame(scroll, fg_color="transparent")
+        wrapper.grid(row=0, column=0, pady=(12, 24))
+        wrapper.grid_columnconfigure(0, weight=1)
+
+        ctk.CTkLabel(
+            wrapper,
+            text="WELCOME TO PENNY",
+            text_color=self.palette["TEXT_MUTED"],
+            font=("", 10, "bold"),
+        ).grid(row=0, column=0, sticky="w")
+
+        ctk.CTkLabel(
+            wrapper,
+            text="Set up your budgets",
+            text_color=self.palette["TEXT_PRIMARY"],
+            font=("", 24, "bold"),
+        ).grid(row=1, column=0, sticky="w", pady=(2, 4))
+
+        ctk.CTkLabel(
+            wrapper,
+            text="Enter whole MMK amounts for your initial balance, monthly budget, and expense category limits.",
+            wraplength=480,
+            justify="left",
+            text_color=self.palette["TEXT_MUTED"],
+            font=("", 12),
+        ).grid(row=2, column=0, sticky="w", pady=(0, 16))
+
+        # Core balances card
+        core_card = self._make_card(wrapper)
+        core_card.grid(row=3, column=0, sticky="ew", pady=(0, 14))
+        core_card.grid_columnconfigure(0, weight=1)
+
+        ctk.CTkLabel(
+            core_card,
+            text="Initial balance (MMK)",
+            text_color=self.palette["TEXT_PRIMARY"],
+            font=("", 12, "bold"),
+        ).grid(row=0, column=0, sticky="w", padx=20, pady=(16, 4))
+
+        self.initial_balance_entry = ctk.CTkEntry(
+            core_card,
+            placeholder_text="e.g. 400000",
+            width=460,
+            height=38,
+            corner_radius=8,
+            fg_color=self.palette["BG_CANVAS"],
+            border_color=self.palette["BORDER_COLOR"],
+            text_color=self.palette["TEXT_PRIMARY"],
+        )
+        self.initial_balance_entry.grid(row=1, column=0, sticky="ew", padx=20, pady=(0, 12))
+
+        ctk.CTkLabel(
+            core_card,
+            text="Monthly budget (MMK)",
+            text_color=self.palette["TEXT_PRIMARY"],
+            font=("", 12, "bold"),
+        ).grid(row=2, column=0, sticky="w", padx=20, pady=(0, 4))
+
+        self.monthly_budget_entry = ctk.CTkEntry(
+            core_card,
+            placeholder_text="e.g. 300000",
+            width=460,
+            height=38,
+            corner_radius=8,
+            fg_color=self.palette["BG_CANVAS"],
+            border_color=self.palette["BORDER_COLOR"],
+            text_color=self.palette["TEXT_PRIMARY"],
+        )
+        self.monthly_budget_entry.grid(row=3, column=0, sticky="ew", padx=20, pady=(0, 18))
+
+        # Category limits card
+        cat_card = self._make_card(wrapper)
+        cat_card.grid(row=4, column=0, sticky="ew", pady=(0, 12))
+        cat_card.grid_columnconfigure(0, weight=1)
+        cat_card.grid_columnconfigure(1, weight=0)
+
+        ctk.CTkLabel(
+            cat_card,
+            text="Expense category limits (MMK)",
+            text_color=self.palette["TEXT_PRIMARY"],
+            font=("", 14, "bold"),
+        ).grid(row=0, column=0, columnspan=2, sticky="w", padx=20, pady=(16, 8))
+
+        for idx, category in enumerate(EXPENSE_CATEGORIES, start=1):
+            ctk.CTkLabel(
+                cat_card,
+                text=category,
+                text_color=self.palette["TEXT_PRIMARY"],
+                font=("", 12),
+            ).grid(row=idx, column=0, sticky="w", padx=20, pady=6)
+
+            entry = ctk.CTkEntry(
+                cat_card,
+                placeholder_text="Optional",
+                width=160,
+                height=34,
+                corner_radius=8,
+                fg_color=self.palette["BG_CANVAS"],
+                border_color=self.palette["BORDER_COLOR"],
+                text_color=self.palette["TEXT_PRIMARY"],
+            )
+            entry.grid(row=idx, column=1, sticky="e", padx=(12, 20), pady=6)
+            self.category_entries[category] = entry
+
+        # Bottom spacer inside category card
+        ctk.CTkFrame(cat_card, height=8, fg_color="transparent").grid(
+            row=len(EXPENSE_CATEGORIES) + 1, column=0
+        )
+
+        self.error_label = ctk.CTkLabel(
+            wrapper,
+            text="",
+            wraplength=480,
+            justify="left",
+            text_color="#DC2626",
+            font=("", 11),
+        )
+        self.error_label.grid(row=5, column=0, sticky="w", pady=(2, 8))
+
+        ctk.CTkButton(
+            wrapper,
+            text="Save and get started",
+            height=40,
+            corner_radius=8,
+            fg_color=self.palette["ACCENT_ORANGE"],
+            hover_color="#D9532B",
+            font=("", 13, "bold"),
+            command=self._save_budgets,
+        ).grid(row=6, column=0, sticky="ew")
+
+    @staticmethod
+    def _parse_whole_mmk(raw_text: str, field_name: str) -> int:
+        cleaned = raw_text.replace(",", "").strip()
+        if not cleaned:
+            raise ValueError(f"{field_name} is required.")
+        try:
+            value = int(cleaned)
+        except ValueError as exc:
+            raise ValueError(f"{field_name} must be a whole number in MMK.") from exc
+        if value < 0:
+            raise ValueError(f"{field_name} cannot be negative.")
+        return value
+
+    def _save_budgets(self):
+        try:
+            initial_balance = self._parse_whole_mmk(
+                self.initial_balance_entry.get(), "Initial balance"
+            )
+            monthly_budget = self._parse_whole_mmk(
+                self.monthly_budget_entry.get(), "Monthly budget"
+            )
+
+            category_limits: dict[str, int] = {}
+            for category, entry in self.category_entries.items():
+                raw = entry.get().strip()
+                if not raw:
+                    continue
+                limit = self._parse_whole_mmk(raw, f"Limit for '{category}'")
+                if limit > 0:
+                    category_limits[category] = limit
+        except ValueError as err:
+            self.error_label.configure(text=str(err))
+            return
+
+        budget_config = {
+            "initial_balance": initial_balance,
+            "monthly_budget": monthly_budget,
+            "categories": category_limits,
+        }
+
+        storage.save_budgets(budget_config)
+        Application.budgets = budget_config
+        Application.switch_view("overview")
 
 class Overview(View):
     """Main overview dashboard frame displaying KPIs, charts, and summaries."""
@@ -681,7 +887,6 @@ class AddTransaction(View):
             "type": self.type_var.get().lower(),
         }
         self._on_submit(payload)
-
 
 class Transactions(View):
     """Transactions list view with summary cards, filters, and table."""
@@ -1683,7 +1888,6 @@ class EditBudgets(View):
             storage.save_budgets(payload)
 
         Application.switch_view("budgets")
-
 
 if __name__ == "__main__":
     Application().mainloop()

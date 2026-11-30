@@ -14,14 +14,14 @@ from typing import Any
 # ---------------------------------------------------------------------------
 
 
-def filter_by_month(transactions,year_month):
+def filter_transactions_by_month(transactions,year_month):
     result = []
     for transcation in transactions:
         if transcation["date"].startswith(year_month):
             result.append(transcation)
     return result               #e.g, year_month = "2026-11"
 
-def filter_by_type(transactions,tx_type):
+def filter_transactions_by_type(transactions,tx_type):
     result = []
     for transaction in transactions:
         if transaction["type"]== tx_type:
@@ -114,7 +114,7 @@ def get_monthly_cash_flow_series(transactions,months):
         "net":[]
     }
     for month in months:
-        monthly_transactions = filter_by_month(transactions,month)
+        monthly_transactions = filter_transactions_by_month(transactions,month)
         income = calculate_total_income(monthly_transactions)
         expenses = calculate_total_expenses(monthly_transactions)
         net = income - expenses
@@ -156,7 +156,6 @@ def calculate_budget_status(transactions, budgets):
         "percent_used": round(percent_used, 2),
         "is_over_budget": is_over_budget
     }
-
 
 
 def calculate_category_budget_breakdown(transactions, budgets):

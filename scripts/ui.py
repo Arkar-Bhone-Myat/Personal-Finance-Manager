@@ -31,6 +31,7 @@ class Application(ctk.CTk):
     views: dict[str, ctk.CTkFrame] = {}
     transactions: list[dict] = []
     current_view:View | None = None
+    budgets:dict
 
     def __init__(self):
         """Initialize the main window, sidebar, and switchable views."""
@@ -49,6 +50,7 @@ class Application(ctk.CTk):
 
         storage.ensure_data_dir()
 
+        self.load_budgets()
         self.load_transactions()
         self._build_sidebar()
         self._build_main_area()
@@ -181,6 +183,10 @@ class Application(ctk.CTk):
         """Load transactions from storage into the memory cache."""
         cls.transactions = storage.get_transactions()
 
+    @classmethod
+    def load_budgets(cls):
+        cls.budgets = storage.get_budgets()
+
 class View(ctk.CTkFrame):
 
     def _validate_numeric_keystroke(self, proposed_text: str) -> bool:
@@ -196,7 +202,6 @@ class View(ctk.CTkFrame):
         """Block non-numeric keystrokes while allowing decimal input and deletion."""
         vcmd = (self.register(self._validate_numeric_keystroke), "%P")
         entry.configure(validate="key", validatecommand=vcmd)
-
 
     def _make_card(self, parent, dark=False, **kwargs):
         """Create a styled card container matching the application palette."""
@@ -362,6 +367,8 @@ class InitialSetup(View):
         )
         self.initial_balance_entry.grid(row=1, column=0, sticky="ew", padx=20, pady=(0, 12))
 
+        self._attach_numeric_guard(self.initial_balance_entry)
+
         ctk.CTkLabel(
             core_card,
             text="Monthly budget (MMK)",
@@ -380,6 +387,8 @@ class InitialSetup(View):
             text_color=self.palette["TEXT_PRIMARY"],
         )
         self.monthly_budget_entry.grid(row=3, column=0, sticky="ew", padx=20, pady=(0, 18))
+
+        self._attach_numeric_guard(self.monthly_budget_entry)
 
         # Category limits card
         cat_card = self._make_card(wrapper)
@@ -413,6 +422,7 @@ class InitialSetup(View):
                 text_color=self.palette["TEXT_PRIMARY"],
             )
             entry.grid(row=idx, column=1, sticky="e", padx=(12, 20), pady=6)
+            self._attach_numeric_guard(entry)
             self.category_entries[category] = entry
 
         # Bottom spacer inside category card
@@ -483,7 +493,7 @@ class InitialSetup(View):
 
         storage.save_budgets(budget_config)
         Application.budgets = budget_config
-        Application.switch_view("overview")
+        Application._select_nav("overview")
 
 class Overview(View):
     """Main overview dashboard frame displaying KPIs, charts, and summaries."""
@@ -546,11 +556,11 @@ class Overview(View):
         kpi_row.grid(row=1, column=0, sticky="ew", padx=22, pady=(0, 10))
 
         cards = [
-            ("Total balance", f"{logic.calculate_current_balance(400000,Application.transactions)} MMK", True),  
+            ("Total balance", f"{logic.calculate_current_balance(Application.budgets["initial_balance"],Application.transactions)} MMK", True),  
             ("Income", f"{logic.calculate_total_income(Application.transactions)} MMK", False),
             ("Expenses", f"{logic.calculate_total_expenses(Application.transactions)} MMK", False),
             ("Net savings", f"{logic.calculate_net_cash_flow(Application.transactions)} MMK", False),
-        ] #TODO: Chnage the budget
+        ]
 
         for col, (title, value, is_dark) in enumerate(cards):
             kpi_row.grid_columnconfigure(col, weight=1, uniform="kpi")
@@ -901,18 +911,15 @@ class Transactions(View):
         self.grid_rowconfigure(2, weight=0)
         self.grid_rowconfigure(3, weight=1)
         self.grid_columnconfigure(0, weight=1)
-
-        self._build_header()
-        self._build_summary_cards()
-        self._build_filter_bar()
-        self._build_transactions_table_card()
-        self.refresh_transactions() #TODO: Need to figure how to build the view
+        self.refresh()
+    
 
     def refresh(self):
         self._build_header()
         self._build_summary_cards()
         self._build_filter_bar()
         self._build_transactions_table_card()
+        self.refresh_transactions()
 
     def _build_header(self):
         """Render the workspace label, title, subtitle, and add transaction CTA."""
@@ -1166,7 +1173,7 @@ class Transactions(View):
                 storage.delete_transaction(tx_id)
                 if hasattr(Application, "load_transactions"):
                     Application.load_transactions()
-                self.refresh_transactions()
+                self.refresh()
 
     def _toggle_sort(self):
         """Switch between newest-first and oldest-first sorting."""
@@ -1187,6 +1194,9 @@ class Transactions(View):
         selected_month = self.month_filter.get()
 
         filtered = []
+        print(selected_month)
+        print(str_to_int_year_month(selected_month))
+        print(logic.filter_transactions_by_month(Application.transactions,str_to_int_year_month(selected_month)))
         for tx in logic.filter_transactions_by_month(Application.transactions,str_to_int_year_month(selected_month)):
             merchant = str(tx.get("merchant", ""))
             category = str(tx.get("category", ""))

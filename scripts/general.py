@@ -5,11 +5,6 @@ EXPENSE_CATEGORIES = [
         "Food and Dining",
         "Transportation",
         "Shopping",
-        "Bills and Utilities",
-        "Health and Wellness",
-        "Entertainment and Subscriptions",
-        "Travel",
-        "Savings and goals",
         "Other",
     ]
 INCOME_CATEGORIES = [
@@ -37,7 +32,7 @@ def str_to_int_year_month(date_str: str) -> str:
     parsed = datetime.strptime(date_str.strip(), "%B %Y")
     return parsed.strftime("%Y-%m")
 
-def get_month_year(transactions: list[dict], date_format: str = "%y-%m-%d") -> list[str]:
+def get_month_year(transactions: list[dict], date_format: str = "%Y-%m-%d") -> list[str]:
     return [
         datetime.strptime(tx["date"].strip(), date_format).strftime("%B %Y")
         for tx in transactions
@@ -58,9 +53,9 @@ def get_next_tx_id(data: list[dict], prefix: str = "tx", width: int = 4) -> str:
     return f"{prefix}_{max_num + 1:0{width}d}"
 
 def get_current_date_yy_mm_dd() -> str:
-    """Return the current local date formatted as 'yy-mm-dd'."""
+    """Return the current local date formatted as 'yyyy-mm-dd'."""
     now = datetime.now()
-    return f"{now:%y-%m-%d}"
+    return f"{now:%Y-%m-%d}"
 
 def has_non_empty_string_values(data: dict) -> bool:
     """Return False if any value in the dictionary is an empty string, else True."""

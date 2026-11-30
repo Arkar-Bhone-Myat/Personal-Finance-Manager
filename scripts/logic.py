@@ -308,3 +308,15 @@ def calculate_monthly_recurring_totals(recurring_items):
         "monthly_recurring_expenses": round(monthly_recurring_expenses, 2),
         "net_recurring": round(net_recurring, 2)
     }
+
+if __name__ == "__main__":
+    print(filter_transactions_by_month([
+  {
+    "id": "tx_0001",
+    "merchant": "MakerXSpace",
+    "category": "Salary",
+    "date": "26-11-30",
+    "amount": 500000,
+    "type": "income"
+  }
+],"2026-11"))

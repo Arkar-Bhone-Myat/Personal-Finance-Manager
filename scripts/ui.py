@@ -1353,7 +1353,7 @@ class Budgets(View):
         progress.pack(fill="x", padx=22, pady=(14, 14))
 
         footer_line = ctk.CTkFrame(dark_card, fg_color="transparent")
-        footer_line.pack(fill="x", padx=22)
+        footer_line.pack(fill="x", padx=22,pady=(0,6))
 
         ctk.CTkLabel(
             footer_line,
@@ -1362,12 +1362,6 @@ class Budgets(View):
             font=("", 11),
         ).pack(side="left")
 
-        ctk.CTkLabel(
-            footer_line,
-            text="5 days left this month",
-            text_color="#D1FAE5",
-            font=("", 11),
-        ).pack(side="right")
 
         right_card = self._make_card(row, dark=False, height=175)
         right_card.grid(row=0, column=1, sticky="nsew", padx=6)
@@ -1387,13 +1381,7 @@ class Budgets(View):
             font=("", 24, "bold"),
         ).pack(anchor="w", padx=20)
 
-        daily_pace = left_to_spend / 5 if left_to_spend > 0 else 0
-        ctk.CTkLabel(
-            right_card,
-            text=f"That's {daily_pace} a day for the rest of November.",
-            text_color=self.palette["TEXT_MUTED"],
-            font=("", 11),
-        ).pack(anchor="w", padx=20, pady=(4, 0))
+
 
         on_track = left_to_spend >= 0
         badge = ctk.CTkLabel(
@@ -1526,7 +1514,7 @@ class Budgets(View):
             text=subtitle,
             text_color=self.palette["TEXT_MUTED"],
             font=("", 10),
-        ).pack(anchor="w", padx=18, pady=(2, 0))
+        ).pack(anchor="w", padx=18, pady=(2, 6))
 
         return card
 
@@ -1650,13 +1638,6 @@ class Budgets(View):
 class EditBudgets(View):
     """View for editing the overall monthly budget and per-category limits."""
 
-    DEFAULT_CATEGORIES = [
-        "Housing",
-        "Food & dining",
-        "Shopping",
-        "Transport",
-        "Other",
-    ]
 
     def __init__(self, parent, palette=Application.PALETTE):
         """Initialize the edit budget view."""
@@ -1778,7 +1759,7 @@ class EditBudgets(View):
             font=("", 13, "bold"),
         ).grid(row=3, column=0, columnspan=2, sticky="w", padx=24, pady=(0, 10))
 
-        for idx, category in enumerate(self.DEFAULT_CATEGORIES):
+        for idx, category in enumerate(BUDGET_CATEGORIES):
             row_idx = 4 + idx
             ctk.CTkLabel(
                 card,
@@ -1802,7 +1783,7 @@ class EditBudgets(View):
 
         btn_row = ctk.CTkFrame(card, fg_color="transparent")
         btn_row.grid(
-            row=4 + len(self.DEFAULT_CATEGORIES),
+            row=4 + len(BUDGET_CATEGORIES),
             column=0,
             columnspan=2,
             sticky="e",

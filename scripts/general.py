@@ -19,11 +19,6 @@ BUDGET_CATEGORIES = {
     "Food and Dining": "Groceries, good meals, and coffee breaks.",
     "Transportation": "Everyday journeys, accounted for.",
     "Shopping": "A few more treats than planned.",
-    "Bills and Utilities": "Keeping the lights on and bills on time.",
-    "Health and Wellness": "Caring for your body and mind.",
-    "Entertainment and Subscriptions": "Fun, media, and recurring memberships.",
-    "Travel": "Trips, getaways, and new places.",
-    "Savings and goals": "Setting aside money for what's next.",
     "Other": "For everything in between.",
 }
 

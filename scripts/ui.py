@@ -515,7 +515,7 @@ class InitialSetup(View):
 
         storage.save_budgets(budget_config)
         Application.budgets = budget_config
-        Application._select_nav("overview")
+        Application._select_nav(Application._instance,"overview")
 
 class Overview(View):
     """Main overview dashboard frame displaying KPIs, charts, and summaries."""
@@ -527,19 +527,46 @@ class Overview(View):
 
         self.grid_rowconfigure(0, weight=0)
         self.grid_rowconfigure(1, weight=0)
-        self.grid_rowconfigure(2, weight=3)
         self.grid_rowconfigure(3, weight=3)
         self.grid_columnconfigure(0, weight=1)
 
         self._build_header_row()
         self._build_kpi_row()
-        self._build_middle_row()
         self._build_bottom_row()
+
+    def _confirm_delete(self, tx: dict):
+        """Ask for confirmation before deleting a transaction."""
+        merchant = str(tx.get("merchant", "this transaction"))
+        amount_text = f"{float(tx.get('amount', 0)):,.2f} MMK"
+
+        msg = CTkMessagebox(
+            title="Delete transaction",
+            message=f"Are you sure you want to delete '{merchant}' ({amount_text})?",
+            icon="question",
+            option_1="No",
+            option_2="Yes",
+            fg_color=self.palette["BG_CARD"],
+            bg_color=self.palette["BG_CANVAS"],
+            border_width=1,
+            border_color=self.palette["BORDER_COLOR"],
+            text_color=self.palette["TEXT_PRIMARY"],
+            button_color=self.palette["ACCENT_ORANGE"],
+            button_hover_color="#D9532B",
+            button_text_color="#FFFFFF",
+            title_color=self.palette["TEXT_PRIMARY"],
+        )
+
+        if msg.get() == "Yes":
+            tx_id = tx.get("id")
+            if tx_id is not None:
+                storage.delete_transaction(tx_id)
+                if hasattr(Application, "load_transactions"):
+                    Application.load_transactions()
+                self.refresh()
 
     def refresh(self):
         self._build_header_row()
         self._build_kpi_row()
-        self._build_middle_row()
         self._build_bottom_row()
 
     def _build_header_row(self):
@@ -637,7 +664,6 @@ class Overview(View):
         bot.grid(row=3, column=0, sticky="nsew", padx=22, pady=(8, 22))
         bot.grid_rowconfigure(0, weight=1)
         bot.grid_columnconfigure(0, weight=2, uniform="split")
-        bot.grid_columnconfigure(1, weight=1, uniform="split")
 
         left_card = self._make_card(bot)
         left_card.grid(row=0, column=0, sticky="nsew", padx=6)
@@ -654,17 +680,8 @@ class Overview(View):
         transactions_table.grid(row=1, column=0, sticky="nsew", padx=12, pady=(0, 12))
         transactions_table.grid_columnconfigure(0, weight=1)
 
-        for idx,transaction in enumerate(Application.transactions):
+        for idx,transaction in enumerate(logic.get_recent_transactions(Application.transactions)):
             self._render_transaction_row(transactions_table,idx,transaction)
-
-        right_card = self._make_card(bot)
-        right_card.grid(row=0, column=1, sticky="nsew", padx=6)
-        ctk.CTkLabel(
-            right_card,
-            text="A little closer to your goals",
-            text_color=self.palette["TEXT_PRIMARY"],
-            font=("", 15, "bold"),
-        ).pack(anchor="w", padx=20, pady=(16, 2))
 
 class AddTransaction(View):
     """UI form view for creating a new financial transaction."""
@@ -1579,14 +1596,7 @@ class Budgets(View):
             text="Keep making room for the things that matter.",
             text_color=self.palette["TEXT_MUTED"],
             font=("", 12),
-        ).pack(anchor="w", padx=20)
-
-        ctk.CTkLabel(
-            banner,
-            text="Monthly budget resets on December 1",
-            text_color="#15803D",
-            font=("", 11, "bold"),
-        ).pack(anchor="w", padx=20, pady=(8, 16))
+        ).pack(anchor="w", padx=20,pady=(0,6))
 
     def _load_budget_data(self) -> tuple[float, dict[str, float]]:
         """Fetch monthly budget and category limits from storage, defaulting to 0."""

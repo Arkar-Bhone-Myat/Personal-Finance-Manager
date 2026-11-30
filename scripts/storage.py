@@ -34,7 +34,6 @@ def load_json(filename: str, default: Any) -> Any:
     except (FileNotFoundError, json.JSONDecodeError):
         return default
 
-
 def save_json(filename: str, data: Any) -> None:
     """Write data to a JSON file.
 

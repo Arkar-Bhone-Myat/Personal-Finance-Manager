@@ -14,194 +14,115 @@ from typing import Any
 # ---------------------------------------------------------------------------
 
 
-def filter_transactions_by_month(
-    transactions: list[dict[str, Any]], year_month: str
-) -> list[dict[str, Any]]:
-    """Return transactions occurring in a given ``YYYY-MM`` month.
+def filter_by_month(transactions,year_month):
+    result = []
+    for transcation in transactions:
+        if transcation["date"].startswith(year_month):
+            result.append(transcation)
+    return result               #e.g, year_month = "2026-11"
 
-    Args:
-        transactions: List of transaction dictionaries.
-        year_month: Target month prefix formatted as ``"YYYY-MM"``
-            (e.g., ``"2026-11"``).
+def filter_by_type(transactions,tx_type):
+    result = []
+    for transaction in transactions:
+        if transaction["type"]== tx_type:
+            result.append(transaction)
+    return result               #e.g, tx_type = "income"
 
-    Returns:
-        Filtered list of transaction dictionaries matching ``year_month``.
-    """
-    pass
-
-
-def filter_transactions_by_date_range(
-    transactions: list[dict[str, Any]], start_date: str, end_date: str
-) -> list[dict[str, Any]]:
-    """Return transactions whose ``date`` falls inclusively between two dates.
-
-    Args:
-        transactions: List of transaction dictionaries.
-        start_date: Inclusive start date formatted as ``"YYYY-MM-DD"``.
-        end_date: Inclusive end date formatted as ``"YYYY-MM-DD"``.
-
-    Returns:
-        Filtered list of transaction dictionaries within ``[start_date, end_date]``.
-    """
-    pass
-
-
-def get_recent_transactions(
-    transactions: list[dict[str, Any]], limit: int = 10
-) -> list[dict[str, Any]]:
-    """Sort transactions newest-first by date and return the top ``limit`` items.
-
-    Args:
-        transactions: List of transaction dictionaries.
-        limit: Maximum number of recent records to return.
-
-    Returns:
-        Slice of up to ``limit`` transaction dictionaries sorted descending by
-        ``date``.
-    """
-    pass
+def get_recent_transactions(transactions,limit=5):
+    sorted_transactions= sorted(transactions,key=lambda transaction:transaction["date"],reverse=True )
+    return sorted_transactions[:limit]
 
 
 # ---------------------------------------------------------------------------
 # KPI & Cash-Flow Totals
 # ---------------------------------------------------------------------------
 
+def calculate_total_income(transactions):
+    total = 0
+    for transaction in transactions:
+        if transaction["type"]=="income":
+            total += transaction["amount"]
+    return round(total,2)
 
-def calculate_total_income(transactions: list[dict[str, Any]]) -> float:
-    """Sum the amounts of all ``"income"`` transactions.
+def calculate_total_expenses(transactions):
+    total = 0
+    for transaction in transactions:
+        if transaction["type"]== "expense":
+            total += transaction["amount"]
+    return round(total,2)
 
-    Args:
-        transactions: List of transaction dictionaries.
+def calculate_net_cash_flow(transactions):
+    total_income = calculate_total_income(transactions)
+    total_expenses = calculate_total_expenses(transactions)
+    return round(total_income-total_expenses,2)
 
-    Returns:
-        Total income rounded to 2 decimal places (``0.0`` if none).
-    """
-    pass
+def calculate_current_balance(initial_balance,transactions):
+    total_income = calculate_total_income(transactions)
+    total_expenses = calculate_total_expenses(transactions)
+    return round(initial_balance + total_income - total_expenses,2)
 
+def calculate_savings_rate(transactions):
+    total_income = calculate_total_income(transactions)
+    total_expenses = calculate_total_expenses(transactions)
 
-def calculate_total_expenses(transactions: list[dict[str, Any]]) -> float:
-    """Sum the amounts of all ``"expense"`` transactions.
+    if total_income == 0:
+        return 0.0
 
-    Args:
-        transactions: List of transaction dictionaries.
-
-    Returns:
-        Total expenses rounded to 2 decimal places (``0.0`` if none).
-    """
-    pass
-
-
-def calculate_net_cash_flow(transactions: list[dict[str, Any]]) -> float:
-    """Calculate net cash flow (total income minus total expenses).
-
-    Args:
-        transactions: List of transaction dictionaries.
-
-    Returns:
-        Net cash flow rounded to 2 decimal places.
-    """
-    pass
-
-
-def calculate_current_balance(
-    initial_balance: float, transactions: list[dict[str, Any]]
-) -> float:
-    """Calculate current account balance from an initial balance and transactions.
-
-    Adds all ``"income"`` amounts and subtracts all ``"expense"`` amounts from
-    ``initial_balance``.
-
-    Args:
-        initial_balance: Starting balance from ``budgets.json``.
-        transactions: List of transaction dictionaries.
-
-    Returns:
-        Current balance rounded to 2 decimal places.
-    """
-    pass
-
-
-def calculate_savings_rate(income: float, expenses: float) -> float:
-    """Calculate percentage of income saved: ``((income - expenses) / income) * 100``.
-
-    Args:
-        income: Total income for the period.
-        expenses: Total expenses for the period.
-
-    Returns:
-        Savings rate percentage rounded to 1 decimal place, or ``0.0`` if
-        ``income <= 0``.
-    """
-    pass
-
+    savings_rate = ((total_income-total_expenses)/total_income)*100
+    return round(savings_rate,2)
 
 # ---------------------------------------------------------------------------
 # Chart Data Preparation (for matplotlib)
 # ---------------------------------------------------------------------------
 
 
-def get_spending_by_category(
-    transactions: list[dict[str, Any]],
-) -> dict[str, float]:
-    """Aggregate ``"expense"`` totals grouped by category, sorted highest first.
+def group_expenses_by_category(transactions):
+    category_totals = {}
 
-    Used to populate the "Where it goes" donut/pie chart and category tables.
-
-    Args:
-        transactions: List of transaction dictionaries.
-
-    Returns:
-        Dictionary mapping category names to positive expense totals, ordered
-        descending by amount.
-    """
-    pass
-
-
-def get_category_percentages(
-    category_totals: dict[str, float],
-) -> dict[str, float]:
-    """Convert category expense totals into percentage shares summing to 100%.
-
-    Args:
-        category_totals: Mapping of category names to expense amounts.
-
-    Returns:
-        Dictionary mapping category names to percentage values rounded to 1
-        decimal place (returns ``0.0`` values if total spending is ``0``).
-    """
-    pass
+    for transaction in transactions:
+        if transaction["type"]== "expense":
+            category = transaction["category"]
+            amount = transaction["amount"]
+            if category not in category_totals:
+                category_totals[category] = 0
+            category_totals[category] += amount
+        
+    sorted_categories = sorted(category_totals.items(),key = lambda item: item[1],reverse=True)
+    result = {}
+    for category, total in sorted_categories:
+        result[category] = round(total,2)
+    return result
 
 
-def get_monthly_cash_flow_series(
-    transactions: list[dict[str, Any]], months: list[str]
-) -> dict[str, list[float]]:
-    """Build aligned monthly income, expense, and net series for bar/line charts.
 
-    Args:
-        transactions: List of transaction dictionaries.
-        months: Ordered list of ``"YYYY-MM"`` month strings for the x-axis.
+def get_category_percentages(transactions):
+    total_expenses = calculate_total_expenses(transactions)
+    if total_expenses == 0:
+        return {}
+    category_totals = group_expenses_by_category(transactions)
+    result = {}
+    for category, total in category_totals.items():
+        percentage = (total/total_expenses)*100
+        result[category] = round(percentage, 2)
+    return result
 
-    Returns:
-        Dictionary with keys ``"months"``, ``"income"``, ``"expenses"``, and
-        ``"net"``, where each numeric list aligns index-for-index with ``months``.
-    """
-    pass
-
-
-def get_daily_spending_series(
-    transactions: list[dict[str, Any]], year_month: str
-) -> tuple[list[str], list[float]]:
-    """Build daily expense totals across a given month for trend line charts.
-
-    Args:
-        transactions: List of transaction dictionaries.
-        year_month: Target month formatted as ``"YYYY-MM"``.
-
-    Returns:
-        Tuple ``(dates, daily_totals)`` of aligned date strings and daily
-        expense sums.
-    """
-    pass
+def get_monthly_cash_flow_series(transactions,months):
+    result = {
+        "months":[],
+        "income":[],
+        "expenses":[],
+        "net":[]
+    }
+    for month in months:
+        monthly_transactions = filter_by_month(transactions,month)
+        income = calculate_total_income(monthly_transactions)
+        expenses = calculate_total_expenses(monthly_transactions)
+        net = income - expenses
+        result["months"].append(month)
+        result["income"].append(income)
+        result["expenses"].append(expenses)
+        result["net"].append(round(net,2))
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -209,22 +130,76 @@ def get_daily_spending_series(
 # ---------------------------------------------------------------------------
 
 
-def calculate_budget_status(
-    transactions: list[dict[str, Any]], budgets: dict[str, Any], year_month: str
-) -> dict[str, Any]:
-    """Compare actual monthly spending against overall and per-category budgets.
+def calculate_budget_status(transactions, budgets):
 
-    Args:
-        transactions: List of transaction dictionaries.
-        budgets: Budget configuration dict containing ``monthly_budget`` and
-            ``categories`` limits.
-        year_month: Target month formatted as ``"YYYY-MM"``.
+    monthly_budget = budgets.get("monthly_budget", 0.0)
 
-    Returns:
-        Dictionary containing overall ``budget``, ``spent``, ``remaining``,
-        ``percent_used``, and per-category variance breakdowns.
-    """
-    pass
+    total_expenses = 0.0
+
+    for transaction in transactions:
+        if transaction.get("type") == "expense":
+            total_expenses += transaction.get("amount", 0.0)
+
+    remaining = monthly_budget - total_expenses
+
+    if monthly_budget == 0:
+        percent_used = 0.0
+    else:
+        percent_used = (total_expenses / monthly_budget) * 100
+
+    is_over_budget = total_expenses > monthly_budget
+
+    return {
+        "limit": round(monthly_budget, 2),
+        "spent": round(total_expenses, 2),
+        "remaining": round(remaining, 2),
+        "percent_used": round(percent_used, 2),
+        "is_over_budget": is_over_budget
+    }
+
+
+
+def calculate_category_budget_breakdown(transactions, budgets):
+
+    category_budgets = budgets.get("categories", {})
+
+    category_spending = {}
+
+    for transaction in transactions:
+
+        if transaction.get("type") == "expense":
+
+            category = transaction.get("category")
+            amount = transaction.get("amount", 0.0)
+
+            if category is not None:
+                category_spending[category] = (
+                    category_spending.get(category, 0.0) + amount
+                )
+
+    breakdown = []
+
+    for category, limit in category_budgets.items():
+
+        spent = category_spending.get(category, 0.0)
+
+        remaining = limit - spent
+
+        if limit == 0:
+            percent_used = 0.0
+        else:
+            percent_used = (spent / limit) * 100
+
+        breakdown.append({
+            "category": category,
+            "limit": round(limit, 2),
+            "spent": round(spent, 2),
+            "remaining": round(remaining, 2),
+            "percent_used": round(percent_used, 2)
+        })
+
+    return breakdown
+
 
 
 # ---------------------------------------------------------------------------
@@ -232,34 +207,59 @@ def calculate_budget_status(
 # ---------------------------------------------------------------------------
 
 
-def calculate_goal_progress(goal: dict[str, Any]) -> dict[str, Any]:
-    """Compute completion percentage and remaining amount for a single goal.
 
-    Args:
-        goal: Goal dictionary with ``id``, ``name``, ``current_amount``, and
-            ``target_amount``.
+def calculate_goal_progress(goal):
 
-    Returns:
-        Dictionary with ``remaining`` (clamped at ``>= 0``), ``percent``
-        (clamped to ``0.0..100.0``; ``0.0`` if ``target_amount <= 0``), and
-        ``is_completed`` boolean.
-    """
-    pass
+    goal_id = goal["id"]
+    goal_name = goal["name"]
+
+    current_amount = goal["current_amount"]
+    target_amount = goal["target_amount"]
+
+    remaining = max(0.0, target_amount - current_amount)
+
+    if target_amount == 0:
+        percent_complete = 0.0
+    else:
+        percent_complete = min(
+            100.0,
+            (current_amount / target_amount) * 100
+        )
+
+    is_completed = current_amount >= target_amount
+
+    return {
+        "id": goal_id,
+        "name": goal_name,
+        "current_amount": round(current_amount, 2),
+        "target_amount": round(target_amount, 2),
+        "remaining": round(remaining, 2),
+        "percent_complete": round(percent_complete, 2),
+        "is_completed": is_completed
+    }
 
 
-def calculate_all_goals_summary(
-    goals: list[dict[str, Any]],
-) -> dict[str, Any]:
-    """Aggregate total saved, total target, and overall progress across all goals.
 
-    Args:
-        goals: List of savings goal dictionaries.
+def summarize_all_goals(goals):
 
-    Returns:
-        Dictionary with ``total_saved``, ``total_target``, ``overall_percent``,
-        and per-goal progress details.
-    """
-    pass
+    total_saved = 0.0
+    total_target = 0.0
+
+    for goal in goals:
+
+        total_saved += goal["current_amount"]
+        total_target += goal["target_amount"]
+
+    if total_target == 0:
+        overall_percent = 0.0
+    else:
+        overall_percent = (total_saved / total_target) * 100
+
+    return {
+        "total_saved": round(total_saved, 2),
+        "total_target": round(total_target, 2),
+        "overall_percent": round(overall_percent, 2)
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -267,20 +267,45 @@ def calculate_all_goals_summary(
 # ---------------------------------------------------------------------------
 
 
-def calculate_monthly_recurring_totals(
-    recurring_items: list[dict[str, Any]],
-) -> dict[str, float]:
-    """Normalize active recurring items to monthly equivalents and sum totals.
+def calculate_monthly_recurring_totals(recurring_items):
 
-    Converts ``"weekly"`` (``* 52 / 12``), ``"biweekly"`` (``* 26 / 12``),
-    ``"monthly"`` (``* 1``), and ``"yearly"`` (``/ 12``) items where
-    ``active`` is ``True``.
+    monthly_recurring_income = 0.0
+    monthly_recurring_expenses = 0.0
 
-    Args:
-        recurring_items: List of recurring item dictionaries.
+    for item in recurring_items:
 
-    Returns:
-        Dictionary with ``monthly_income``, ``monthly_expenses``, and
-        ``monthly_net`` rounded to 2 decimal places.
-    """
-    pass
+        if item.get("active") == True:
+
+            amount = item.get("amount", 0.0)
+            frequency = item.get("frequency")
+
+            if frequency == "weekly":
+                monthly_amount = amount * 4.33
+
+            elif frequency == "biweekly":
+                monthly_amount = amount * 2.17
+
+            elif frequency == "monthly":
+                monthly_amount = amount
+
+            elif frequency == "yearly":
+                monthly_amount = amount / 12
+
+            else:
+                continue
+
+            if item.get("type") == "income":
+                monthly_recurring_income += monthly_amount
+
+            elif item.get("type") == "expense":
+                monthly_recurring_expenses += monthly_amount
+
+    net_recurring = (
+        monthly_recurring_income - monthly_recurring_expenses
+    )
+
+    return {
+        "monthly_recurring_income": round(monthly_recurring_income, 2),
+        "monthly_recurring_expenses": round(monthly_recurring_expenses, 2),
+        "net_recurring": round(net_recurring, 2)
+    }

@@ -182,7 +182,7 @@ def get_budgets() -> dict[str, Any]:
         per-category limits under ``categories``.
     """
     return load_json("data/budgets.json", {}) 
-    return load_json("data/budgets.json", {}) 
+
 
 
 def save_budgets(budgets: dict[str, Any]) -> None:
@@ -194,7 +194,6 @@ def save_budgets(budgets: dict[str, Any]) -> None:
     """
     save_json("data/budgets.json", budgets)
     
-    save_json("data/budgets.json", budgets)
     
 
 

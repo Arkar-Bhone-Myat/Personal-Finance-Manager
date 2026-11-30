@@ -37,9 +37,11 @@ class Application(ctk.CTk):
         """Initialize the main window, sidebar, and switchable views."""
         super().__init__()
         Application._instance = self
+        self._resizing = False
         self.title("Penny - Personal Finance Dashboard")
         self.geometry("1380x880")
         self.minsize(960, 680)
+        self.resizable(True,False)
         self.configure(fg_color=self.PALETTE["BG_CANVAS"])
 
         self.current_frame:View | None = None
@@ -157,6 +159,8 @@ class Application(ctk.CTk):
             "initial_setup":InitialSetup
         }
 
+        self.main_wrapper.bind("<Configure>",self._enforce_max_width)
+
     @classmethod
     def switch_view(cls, target_view: str):
         """Switch the main area to display the view with the given name and hide other views."""
@@ -167,12 +171,10 @@ class Application(ctk.CTk):
         if target_view not in cls.views:
             return
         
-
-
         if Application.current_view:
             if isinstance(Application.current_view,Application.views[target_view]):
                  return
-            del Application.current_view
+            Application.current_view.destroy()
         target_frame:View = cls.views[target_view](cls._instance.main_wrapper)
         Application.current_view = target_frame
         target_frame.grid_propagate(False)
@@ -186,6 +188,26 @@ class Application(ctk.CTk):
     @classmethod
     def load_budgets(cls):
         cls.budgets = storage.get_budgets()
+
+    def _enforce_max_width(self, event):
+        """Handle main wrapper resize safely without re-entrant geometry loops."""
+        if event.widget is not self.main_wrapper or self._resizing:
+            return
+        self._resizing = True
+        try:
+            self._sync_dimensions(event.width, event.height)
+        finally:
+            self._resizing = False
+
+    def _sync_dimensions(self, width: int, height: int):
+        """Apply safe width bounds to the active view without overriding grid layout."""
+        active_view = getattr(self, "current_view", None)
+        if active_view is None or not active_view.winfo_exists():
+            return
+        if width > self.MAX_MAIN_WIDTH:
+            active_view.grid_configure(padx=(0, width - self.MAX_MAIN_WIDTH))
+        else:
+            active_view.grid_configure(padx=0)
 
 class View(ctk.CTkFrame):
 
@@ -554,9 +576,10 @@ class Overview(View):
         """Render the four summary metric cards across the top row."""
         kpi_row = ctk.CTkFrame(self, fg_color="transparent")
         kpi_row.grid(row=1, column=0, sticky="ew", padx=22, pady=(0, 10))
+        kpi_row.grid_rowconfigure(0, minsize=105)
 
         cards = [
-            ("Total balance", f"{logic.calculate_current_balance(Application.budgets["initial_balance"],Application.transactions)} MMK", True),  
+            ("Total balance", f"{logic.calculate_current_balance(Application.budgets['initial_balance'], Application.transactions)} MMK", True),
             ("Income", f"{logic.calculate_total_income(Application.transactions)} MMK", False),
             ("Expenses", f"{logic.calculate_total_expenses(Application.transactions)} MMK", False),
             ("Net savings", f"{logic.calculate_net_cash_flow(Application.transactions)} MMK", False),
@@ -564,9 +587,8 @@ class Overview(View):
 
         for col, (title, value, is_dark) in enumerate(cards):
             kpi_row.grid_columnconfigure(col, weight=1, uniform="kpi")
-            card = self._make_card(kpi_row, dark=is_dark, height=115)
-            card.grid(row=0, column=col, sticky="nsew", padx=6)
-            card.pack_propagate(False)
+            card = self._make_card(kpi_row, dark=is_dark)
+            card.grid(row=0, column=col, sticky="ew", padx=6)
 
             ctk.CTkLabel(
                 card,
@@ -580,7 +602,7 @@ class Overview(View):
                 text=value,
                 text_color="#FFFFFF" if is_dark else self.palette["TEXT_PRIMARY"],
                 font=("", 22, "bold"),
-            ).pack(anchor="w", padx=18)
+            ).pack(anchor="w", padx=18, pady=(0, 16))
 
     def _build_middle_row(self):
         """Render the cash flow and category breakdown chart cards."""
@@ -1194,9 +1216,6 @@ class Transactions(View):
         selected_month = self.month_filter.get()
 
         filtered = []
-        print(selected_month)
-        print(str_to_int_year_month(selected_month))
-        print(logic.filter_transactions_by_month(Application.transactions,str_to_int_year_month(selected_month)))
         for tx in logic.filter_transactions_by_month(Application.transactions,str_to_int_year_month(selected_month)):
             merchant = str(tx.get("merchant", ""))
             category = str(tx.get("category", ""))

@@ -184,6 +184,7 @@ def get_budgets() -> dict[str, Any]:
     return load_json("data/budgets.json", {}) 
 
 
+
 def save_budgets(budgets: dict[str, Any]) -> None:
     """Save the updated budget configuration dictionary to ``budgets.json``.
 
@@ -192,6 +193,7 @@ def save_budgets(budgets: dict[str, Any]) -> None:
             and ``categories`` mapping.
     """
     save_json("data/budgets.json", budgets)
+    
     
 
 
@@ -216,8 +218,6 @@ def save_recurring_items(items: list[dict[str, Any]]) -> None:
         items: Full list of recurring item dictionaries to persist.
     """
     save_json("data/recurring.json", items)
-
-
 
 if __name__ == "__main__":
     pass
